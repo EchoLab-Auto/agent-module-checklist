@@ -33,6 +33,8 @@
 
 pub mod commands;
 pub mod manifest;
+/// MCP server 形态（同一份业务逻辑，另一种协议）。
+pub mod mcp_server;
 pub mod model;
 pub mod ops;
 pub mod runtime;

@@ -17,6 +17,9 @@ async-trait = { workspace = true }
 echo-module-sdk = { workspace = true }
 # 独立产物入口的日志初始化（stdout 是协议帧独占通道，日志必须走 stderr）。
 tracing-subscriber = { workspace = true }
+# MCP server 形态（`mcp_server.rs`）：同一份清单工具，说的是 MCP 而不是帧协议。
+# 只用 server + stdio 传输，不拉 client（那是另一个方向，本模块不需要）。
+rmcp = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

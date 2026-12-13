@@ -354,7 +354,12 @@ fn parse_full_snapshot(
 const MAX_PERSONA_ID_BYTES: usize = 120;
 
 /// 持久化路径：`<root>/p-<hex>.json`；非法 id 返回错误（调用方不得落盘）。
-fn store_path(root: &Path, team_id: &str) -> Result<PathBuf, String> {
+/// 清单文件路径（`<root>/<hex(id)>.json`）。
+///
+/// 对 crate 内公开：MCP 形态（`mcp_server.rs`）要用**同一条规则**打开同一个
+/// 文件——各写一份路径拼接，就会出现"宿主里存的和 MCP 里存的是两个文件"
+/// 这种最难发现的错。
+pub(crate) fn store_path(root: &Path, team_id: &str) -> Result<PathBuf, String> {
     Ok(root.join(format!("{}.json", safe_file_stem(team_id)?)))
 }
 

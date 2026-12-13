@@ -23,6 +23,10 @@ echo-module-sdk = { git = "https://github.com/EchoLab-Auto/echo-fabric-arch", ta
 echo-defs = { git = "https://github.com/EchoLab-Auto/EchoAgentCore", branch = "main" }
 agent-module-management = { git = "https://github.com/EchoLab-Auto/EchoAgentCore", branch = "main" }
 
+# MCP 官方 Rust SDK（server 形态）。与 agent-module-mcp 用同一版本——两个仓
+# 各钉一个版本会让宿主里同时出现两份 rmcp 类型，跟"两份 Module trait"同类问题。
+rmcp = { version = "3.13.0", features = ["server", "transport-io"] }
+
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
