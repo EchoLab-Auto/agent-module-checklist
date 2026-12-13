@@ -59,17 +59,15 @@ pub const SUMMARY_BLOCK_ORDER: i32 = 60;
 const FALLBACK_SESSION: &str = "__global";
 
 /// 协议侧清单模块。
-/// 面板 UI 贡献的 `Contribution::Custom` 分类名（宿主的词汇）。
-///
-/// 与宿主 `core::panel_ui::PANEL_UI_CONTRIBUTION_KIND` 是同一条字符串契约：
-/// 两侧各写一份字面量，改一边等于本模块的界面入口静默消失。
-pub const PANEL_UI_CONTRIBUTION_KIND: &str = "panel_ui";
-
 /// 本模块面板 UI bundle 的站点相对路径（固定，不带 hash）。
 pub const PANEL_UI_BUNDLE: &str = "panel-extensions/echo-agent.checklist/index.js";
 
-/// 面板 UI SDK 契约版本（与 Panel 仓 `panel-shared.entries.json` 一致）。
-pub const PANEL_UI_SDK_VERSION: &str = "1";
+/// 面板 UI 的 `kind` 与 SDK 版本**来自契约 crate**，不再各写一份字面量。
+///
+/// 以前这里有两个本地常量（`"panel_ui"` / `"1"`），与 Core 里的同名常量靠
+/// "两侧都别改错"维持一致：改一边等于本模块的界面入口**静默消失**，没有任何
+/// 报错。现在两边共用 `echo_defs::panel_ui` 的同一条常量，改动是编译期可见的。
+pub use echo_defs::panel_ui::{PANEL_UI_CONTRIBUTION_KIND, PANEL_UI_SDK_VERSION};
 
 pub struct ChecklistModule {
     /// 当前运行时。`configure` 可能把它**换掉**（宿主在 `Hello.config` 里
@@ -341,14 +339,19 @@ impl ModuleHandler for ChecklistModule {
         //
         // `name` 承载扩展 id：它本来就参与 `Invoke` 寻址，与扩展 id 是同一个
         // 字符串。`payload` 形状由本模块与宿主约定。
+        // payload 由契约 crate 的 `to_payload()` 产出：字段名不在本模块手写，
+        // 宿主侧用同一个模块的 `from_payload()` 读回来（见
+        // `document/panel/ui-contract.md`）。
+        let ui = echo_defs::panel_ui::PanelUiContribution {
+            id: crate::MODULE_ID.to_string(),
+            name: "任务清单".to_string(),
+            bundle: PANEL_UI_BUNDLE.to_string(),
+            sdk_version: PANEL_UI_SDK_VERSION.to_string(),
+        };
         contributions.push(Contribution::Custom {
             kind: PANEL_UI_CONTRIBUTION_KIND.to_string(),
-            name: crate::MODULE_ID.to_string(),
-            payload: serde_json::json!({
-                "name": "任务清单",
-                "bundle": PANEL_UI_BUNDLE,
-                "sdk_version": PANEL_UI_SDK_VERSION,
-            }),
+            name: ui.id.clone(),
+            payload: ui.to_payload(),
         });
         contributions
     }
@@ -398,6 +401,37 @@ pub fn tool_contribution(tool: &ChecklistTool) -> Contribution {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 面板 UI 贡献必须能被**契约 crate 的解析方法**读回来。
+    ///
+    /// 这条测试锁的是"模块写出去的形状"与"宿主读进来的形状"是同一份：
+    /// 以前两侧各写一份 `json!` 字面量，字段名拼错就是面板上一个入口静默
+    /// 消失，没有任何报错。
+    #[test]
+    fn panel_ui_contribution_round_trips_through_contract() {
+        use echo_module_sdk::echo_module_api::Contribution;
+
+        let module = ChecklistModule::new(std::env::temp_dir());
+        let (name, payload) = module
+            .contributions()
+            .into_iter()
+            .find_map(|contribution| match contribution {
+                Contribution::Custom { kind, name, payload }
+                    if kind == PANEL_UI_CONTRIBUTION_KIND =>
+                {
+                    Some((name, payload))
+                }
+                _ => None,
+            })
+            .expect("本模块必须登记面板 UI 贡献");
+
+        assert_eq!(name, crate::MODULE_ID, "Custom.name 就是扩展 id");
+        let parsed = echo_defs::panel_ui::PanelUiContribution::from_payload(&name, &payload);
+        assert_eq!(parsed.id, crate::MODULE_ID);
+        assert_eq!(parsed.bundle, PANEL_UI_BUNDLE);
+        assert_eq!(parsed.sdk_version, PANEL_UI_SDK_VERSION);
+        assert!(!parsed.name.is_empty(), "展示名不该是空串");
+    }
 
     /// 自述身份必须与进程内那份 `module.toml` 对齐：同一份代码的两种形态
     /// 在面板里是同一行，不能因为运输方式不同而换名字 / 换类别。
@@ -477,3 +511,4 @@ mod tests {
         assert_eq!(EXTERNAL_TAG, "outside");
     }
 }
+
