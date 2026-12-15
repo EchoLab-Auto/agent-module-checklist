@@ -29,6 +29,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use echo_defs::capability::{CapabilityDecl, ToolDecl, CAPABILITY_KIND};
 use echo_defs::registry::Tool;
 use echo_module_sdk::echo_module_api::{
     CommandContribution, Contribution, ModuleManifestClaim, TextBlockContribution,
@@ -381,20 +382,26 @@ impl ModuleHandler for ChecklistModule {
 // 这层映射只有"进程外形态"需要（进程内由宿主直接把 `dyn Tool` 放进注册表），
 // 所以放在 serve 这一侧，不污染 `tool.rs`。
 
-/// 工具声明 → 协议贡献（`Custom{kind:"echo-agent.tool"}` 的 DTO 由宿主定义，
-/// 这里的字段顺序与 `agent-module-loop::adapter::contract::ToolContribution`
-/// 对齐）。
+/// 工具声明 → 协议贡献。
+///
+/// 声明形状**不在本仓定义**：`echo_defs::capability` 是模块与宿主共用的那一份
+/// （2026-12 起一个贡献装全部能力，分类 `echo-agent.capability`）。此前这里手
+/// 写 `json!({...})`，字段名与宿主的 DTO 各写一遍——漏一个字段不会编译失败，
+/// 只会在宿主的 serde 默认值里静默降级。
 pub fn tool_contribution(tool: &ChecklistTool) -> Contribution {
-    Contribution::Custom {
-        kind: "echo-agent.tool".to_string(),
+    let decl = ToolDecl {
         name: tool.name().to_string(),
-        payload: serde_json::json!({
-            "name": tool.name(),
-            "description": tool.description(),
-            "parameters": tool.parameters(),
-            "category": "module",
-            "package": crate::MODULE_ID,
-        }),
+        description: tool.description().to_string(),
+        parameters: tool.parameters(),
+        category: "module".to_string(),
+        package: Some(crate::MODULE_ID.to_string()),
+        timeout_hint_secs: None,
+        visible_reply: false,
+    };
+    Contribution::Custom {
+        kind: CAPABILITY_KIND.to_string(),
+        name: tool.name().to_string(),
+        payload: echo_defs::capability::encode(&[CapabilityDecl::Tool(decl)]),
     }
 }
 
@@ -431,6 +438,29 @@ mod tests {
         assert_eq!(parsed.bundle, PANEL_UI_BUNDLE);
         assert_eq!(parsed.sdk_version, PANEL_UI_SDK_VERSION);
         assert!(!parsed.name.is_empty(), "展示名不该是空串");
+    }
+
+    /// 工具贡献必须是宿主认的能力声明（2026-12 能力统一）。
+    ///
+    /// 这条守的是**线上契约**：分类名与载荷形状由宿主的
+    /// `echo_defs::capability::decode` 校验。旧分类 `echo-agent.tool` 已被宿主
+    /// 删除——仍发它的模块工具会被当作无关载荷丢掉（宿主只留一条 warn）。
+    #[test]
+    fn tool_contribution_is_a_host_capability() {
+        let module = ChecklistModule::new(std::env::temp_dir());
+        let contribution = module
+            .contributions()
+            .into_iter()
+            .find(|c| c.custom_kind() == Some(CAPABILITY_KIND))
+            .expect("必须有一条能力贡献");
+        let Contribution::Custom { name, payload, .. } = &contribution else {
+            panic!("必须是 Custom 贡献");
+        };
+        let decls = echo_defs::capability::decode(payload).expect("载荷必须是能力数组");
+        assert_eq!(decls.len(), 1);
+        let tool = decls[0].as_tool().expect("必须是工具声明");
+        assert_eq!(&tool.name, name, "Custom.name 必须与声明里的工具名一致");
+        assert_eq!(tool.package.as_deref(), Some(crate::MODULE_ID));
     }
 
     /// 自述身份必须与进程内那份 `module.toml` 对齐：同一份代码的两种形态

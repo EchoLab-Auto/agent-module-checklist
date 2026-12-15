@@ -26,7 +26,7 @@ dependencies = [
 [[package]]
 name = "agent-module-federation"
 version = "0.3.8"
-source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#76a0cd4474984062d2369b34d06418c5acddcbc0"
+source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#686a6697e58381ddde3a6ea774338fde76cc6538"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -53,7 +53,7 @@ dependencies = [
 [[package]]
 name = "agent-module-management"
 version = "0.3.8"
-source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#76a0cd4474984062d2369b34d06418c5acddcbc0"
+source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#686a6697e58381ddde3a6ea774338fde76cc6538"
 dependencies = [
  "agent-module-federation",
  "anyhow",
@@ -363,7 +363,7 @@ dependencies = [
 [[package]]
 name = "echo-defs"
 version = "0.3.8"
-source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#76a0cd4474984062d2369b34d06418c5acddcbc0"
+source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#686a6697e58381ddde3a6ea774338fde76cc6538"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -416,7 +416,7 @@ dependencies = [
 [[package]]
 name = "echo-protocol"
 version = "0.3.8"
-source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#76a0cd4474984062d2369b34d06418c5acddcbc0"
+source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#686a6697e58381ddde3a6ea774338fde76cc6538"
 dependencies = [
  "echo-context",
  "echo-defs",
@@ -428,7 +428,7 @@ dependencies = [
 [[package]]
 name = "echo-test-utils"
 version = "0.3.8"
-source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#76a0cd4474984062d2369b34d06418c5acddcbc0"
+source = "git+https://github.com/EchoLab-Auto/EchoAgentCore?branch=main#686a6697e58381ddde3a6ea774338fde76cc6538"
 dependencies = [
  "async-trait",
  "echo-defs",
