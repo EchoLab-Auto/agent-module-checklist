@@ -24,7 +24,7 @@
 //!       <--ModuleInvokeResult.data-----------------┘
 //! ```
 
-import { watch } from 'vue';
+import { watch, type Ref } from 'vue';
 import {
   currentTeam,
   definePanelExtension,
@@ -63,6 +63,13 @@ function entryVisible(teamId: string | null): boolean {
   return listsFor(state.activeRegion ?? null, teamId, null).length > 0;
 }
 
+/** setup 时记下的上下文；hooks.resync 没有参数，靠它取当前 core/team/session。 */
+let lastContext: {
+  core: Ref<string | null>;
+  teamId: Ref<string | null>;
+  sessionId: Ref<string>;
+} | null = null;
+
 registerPanelExtension(
   definePanelExtension({
     id: MODULE_ID,
@@ -97,6 +104,7 @@ registerPanelExtension(
       },
       /** 人格 / 会话 / 连接变化：补拉权威快照；重连时先清基线。 */
       setup(context) {
+        lastContext = context;
         watch(
           () => state.connected,
           (connected, previous) => {
@@ -112,6 +120,11 @@ registerPanelExtension(
             requestSnapshot(context.core.value, context.teamId.value, context.sessionId.value);
           },
         );
+      },
+      /** 宿主通知丢了帧 / 重新加载：重拉当前快照（不清已有数据，等新快照覆盖）。 */
+      resync() {
+        if (!lastContext) return;
+        requestSnapshot(lastContext.core.value, lastContext.teamId.value, lastContext.sessionId.value);
       },
     },
     entries: [
